@@ -5,7 +5,8 @@
 
 .DESCRIPTION
     Catégories : « Priorité · Urgent » (rouge), « Priorité · P1 » (orange),
-    « Priorité · P2 » (jaune), « Priorité · P3 » (vert), « CONFIDENTIEL » (mauve).
+    « Priorité · P2 » (jaune), « Priorité · P3 » (vert), « Priorité · Info »
+    (bleu foncé) et « CONFIDENTIEL » (mauve).
     Les noms sont réservés au système de priorité : les catégories
     personnelles des employés ne sont jamais modifiées.
     - Une catégorie existante n'est pas dupliquée ; sa couleur est
@@ -46,12 +47,13 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # Couleurs Graph : preset0 rouge, preset1 orange, preset3 jaune,
-# preset4 vert, preset8 mauve
+# preset4 vert, preset22 bleu foncé, preset8 mauve
 $Categories = [ordered]@{
     'Priorité · Urgent' = 'preset0'
     'Priorité · P1'     = 'preset1'
     'Priorité · P2'     = 'preset3'
     'Priorité · P3'     = 'preset4'
+    'Priorité · Info'   = 'preset22'
     'CONFIDENTIEL'      = 'preset8'
 }
 

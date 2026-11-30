@@ -2,18 +2,19 @@
  * taskpane.js — Panneau latéral du complément « Priorité Bonneville ».
  *
  * Fonctionnement :
- *  - Un clic sur un niveau applique la balise.
- *  - Si « Demander un numéro de projet » est activé (ou si la balise
- *    actuelle contient déjà un projet), la fenêtre « Numéro de projet »
- *    (dialog.html) s'ouvre d'abord : Appliquer = niveau + projet,
- *    Passer = niveau seul, fermeture par le X = rien n'est modifié.
- *  - Le lien de la ligne Projet (« Ajouter » ou « Modifier ») ouvre la
- *    même fenêtre pour le niveau choisi.
+ *  - Un clic sur un niveau (Urgent, P1, P2, P3, Info) écrit la balise dans
+ *    l'objet tout de suite, puis place le curseur dans le numéro de projet
+ *    si la section Projet est visible.
+ *  - La case Confidentiel ajoute ou retire « 🔒 CONFIDENTIEL » au début.
+ *  - Le numéro de projet s'applique avec Entrée ou en quittant le champ ;
+ *    Résidentiel ou Grands Projets est facultatif.
+ *  - « Retirer » enlève toute la balise.
  *
- * Paramètres de l'utilisateur (roamingSettings) :
- *   banniereActive  (booléen, défaut true)   bannière + rappel à l'envoi
- *   demanderProjet  (booléen, défaut false)  ouvrir la fenêtre du projet
- *   typeDefaut      ("", "M" ou "R", défaut "") type présélectionné
+ * Paramètres de l'utilisateur (roamingSettings, suivent l'utilisateur
+ * d'un poste à l'autre) :
+ *   banniereActive  (booléen, défaut true)    bannière + rappel à l'envoi
+ *   demanderProjet  (booléen, défaut false)   section Projet toujours visible
+ *   typeDefaut      ("", "R" ou "GP", défaut "") type présélectionné
  */
 
 /* global Office, PrioriteTag */
@@ -23,26 +24,27 @@
   var ID_NOTIFICATION = "prioriteBonneville";
   var ID_BOUTON = "msgComposeOpenPaneButton";
   var DEFAUTS = { banniereActive: true, demanderProjet: false, typeDefaut: "" };
-  var VERSION_FICHIERS = "7";
-  var LIBELLES_TYPE = { M: "Multi", R: "Résidentiel" };
 
-  var etat = { niveau: null, type: null, numero: null };
-  var dialogue = null;
+  var etat = { niveau: null, confidentiel: false, type: null, numero: null };
+  var projetVisible = false;
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------- Paramètres ----------
 
   function lireParametre(nom) {
     var v = Office.context.roamingSettings.get(nom);
-    return v === undefined || v === null ? DEFAUTS[nom] : v;
+    if (v === undefined || v === null) return DEFAUTS[nom];
+    // Ancienne valeur « M » (Multi) : devient Grands Projets.
+    if (nom === "typeDefaut" && v === "M") return "GP";
+    return v;
   }
 
   function enregistrerParametre(nom, valeur) {
     Office.context.roamingSettings.set(nom, valeur);
     Office.context.roamingSettings.saveAsync(function (r) {
-      $("statutParametres").textContent = r.status === Office.AsyncResultStatus.Succeeded
-        ? "Paramètres enregistrés"
-        : "Les paramètres n'ont pas pu être enregistrés. Réessayez.";
+      $("statutOptions").textContent = r.status === Office.AsyncResultStatus.Succeeded
+        ? "Options enregistrées"
+        : "Les options n'ont pas pu être enregistrées. Réessayez.";
     });
   }
 
@@ -52,50 +54,40 @@
     document.querySelectorAll(".niveau").forEach(function (b) {
       b.setAttribute("aria-checked", String(b.dataset.niveau === etat.niveau));
     });
+    $("caseConfidentiel").checked = !!etat.confidentiel;
   }
 
-  /** Aperçu de l'objet : puce colorée de la balise + reste de l'objet. */
-  function majApercu(objet) {
-    var balise = PrioriteTag.lire(objet);
-    var puce = $("puceBalise");
-    if (balise) {
-      puce.textContent = balise.texte.toUpperCase();
-      puce.setAttribute("data-niveau", balise.niveau);
-    } else {
-      puce.textContent = "Aucune priorité";
-      puce.removeAttribute("data-niveau");
-    }
-    var reste = balise ? PrioriteTag.retirer(objet) : objet;
-    $("apercuReste").textContent = reste || "";
+  function majTypes() {
+    document.querySelectorAll(".type").forEach(function (b) {
+      b.setAttribute("aria-checked", String(b.dataset.type === etat.type));
+    });
   }
 
-  /** Ligne du projet : « Multi · 11111 » + Modifier, ou « Aucun projet » + Ajouter. */
   function majProjet() {
-    if (etat.numero && etat.type) {
-      $("projetTexte").textContent = (LIBELLES_TYPE[etat.type] || etat.type) + " · " + etat.numero;
-      $("lienProjet").textContent = "Modifier";
-    } else {
-      $("projetTexte").textContent = "Aucun projet";
-      $("lienProjet").textContent = "Ajouter";
-    }
+    $("sectionProjet").hidden = !projetVisible;
+    $("lienAjouterProjet").hidden = projetVisible;
+    $("numeroProjet").value = etat.numero || "";
+    majTypes();
   }
 
   function effacerMessages() {
     $("erreurNiveau").textContent = "";
+    $("erreurProjet").textContent = "";
     $("statut").textContent = "";
   }
 
   // ---------- Bannière ----------
 
-  function majBanniere(balise) {
+  function majBanniere() {
     if (lireParametre("banniereActive") === false) return;
+    var actif = etat.niveau || etat.confidentiel;
     var item = Office.context.mailbox.item;
     var notif = {
       type: Office.MailboxEnums.ItemNotificationMessageType.InsightMessage,
-      message: balise ? "Priorité : " + balise : "Aucune priorité choisie pour ce courriel",
+      message: actif ? "Priorité : " + PrioriteTag.texte(etat) : "Aucune priorité choisie pour ce courriel",
       icon: "Icon.16",
       actions: [{
-        actionText: balise ? "Modifier" : "Choisir la priorité",
+        actionText: actif ? "Modifier" : "Choisir la priorité",
         actionType: Office.MailboxEnums.ActionType.ShowTaskPane,
         commandId: ID_BOUTON,
         contextData: "{}"
@@ -131,115 +123,89 @@
         $("statut").textContent = "L'objet n'a pas pu être modifié. Réessayez.";
         return;
       }
-      suite();
+      if (suite) suite();
     });
   }
 
-  /** Écrit la balise dans l'objet et met l'affichage à jour. */
-  function appliquerBalise(niveau, type, numero) {
-    var balise, marque;
+  /** Écrit l'état courant dans l'objet. */
+  function appliquer(message) {
     try {
-      balise = PrioriteTag.construire(niveau, numero ? type : null, numero || null);
-      marque = PrioriteTag.marque(niveau, numero ? type : null, numero || null);
+      PrioriteTag.construire(etat); // valide l'état avant de toucher à l'objet
     } catch (e) {
-      $("statut").textContent = e.message;
+      $("erreurProjet").textContent = e.message;
       return;
     }
     lireObjet(function (objet) {
-      var nouvel = PrioriteTag.appliquer(objet, marque);
+      var nouvel = PrioriteTag.appliquer(objet, etat);
+      if (nouvel === objet) return;
       ecrireObjet(nouvel, function () {
-        etat.niveau = niveau;
-        etat.type = numero ? type : etat.type;
-        etat.numero = numero || null;
-        majNiveaux();
-        majProjet();
-        majApercu(nouvel);
-        majBanniere(balise);
-        $("statut").textContent = "Balise appliquée : " + balise;
+        majBanniere();
+        $("statut").textContent = message || "Objet mis à jour";
       });
     });
   }
 
-  // ---------- Fenêtre « Numéro de projet » ----------
-
-  function ouvrirDialogue(niveau) {
-    if (dialogue) { try { dialogue.close(); } catch (e) { /* déjà fermée */ } dialogue = null; }
-
-    var type = etat.type || lireParametre("typeDefaut") || "";
-    var adresse = new URL("dialog.html", window.location.href);
-    adresse.search = new URLSearchParams({
-      v: VERSION_FICHIERS,
-      niveau: niveau,
-      type: type,
-      numero: etat.numero || ""
-    }).toString();
-
-    Office.context.ui.displayDialogAsync(adresse.toString(),
-      { height: 42, width: 28, displayInIframe: true },
-      function (r) {
-        if (r.status !== Office.AsyncResultStatus.Succeeded) {
-          // Repli : appliquer le niveau seul et le signaler.
-          $("statut").textContent = "La fenêtre du projet n'a pas pu s'ouvrir ; niveau appliqué sans projet.";
-          appliquerBalise(niveau, null, null);
-          return;
-        }
-        dialogue = r.value;
-
-        dialogue.addEventHandler(Office.EventType.DialogMessageReceived, function (arg) {
-          var msg = {};
-          try { msg = JSON.parse(arg.message); } catch (e) { /* message invalide */ }
-          dialogue.close();
-          dialogue = null;
-          if (msg.action === "appliquer") {
-            appliquerBalise(niveau, msg.type, msg.numero);
-          } else if (msg.action === "passer") {
-            appliquerBalise(niveau, null, null);
-          }
-        });
-
-        // Fermeture par le X (ou erreur) : rien n'est modifié.
-        dialogue.addEventHandler(Office.EventType.DialogEventReceived, function () {
-          dialogue = null;
-          majNiveaux();
-        });
-      });
-  }
+  // ---------- Actions ----------
 
   function choisirNiveau(niveau) {
     effacerMessages();
-    var demander = lireParametre("demanderProjet") === true || !!etat.numero;
-    if (demander) {
-      ouvrirDialogue(niveau);
-    } else {
-      appliquerBalise(niveau, null, null);
-    }
+    etat.niveau = niveau;
+    majNiveaux();
+    appliquer();
+    if (projetVisible) $("numeroProjet").focus();
   }
 
-  function ajouterProjet() {
+  function basculerConfidentiel(coche) {
     effacerMessages();
-    if (!etat.niveau) {
-      $("erreurNiveau").textContent = "Choisissez d'abord un niveau de priorité.";
+    etat.confidentiel = coche;
+    if (!etat.niveau && !etat.confidentiel) {
+      // Plus rien à baliser : retirer la balise.
+      retirer();
       return;
     }
-    ouvrirDialogue(etat.niveau);
+    appliquer();
+  }
+
+  function choisirType(type) {
+    effacerMessages();
+    etat.type = etat.type === type ? null : type;
+    majTypes();
+    if (etat.numero) appliquer();
+  }
+
+  /** Applique le numéro saisi (Entrée ou sortie du champ). */
+  function validerNumero() {
+    $("erreurProjet").textContent = "";
+    var numero = $("numeroProjet").value.trim();
+    if ((numero || null) === etat.numero) return;
+    if (numero && !etat.niveau && !etat.confidentiel) {
+      $("erreurProjet").textContent = "Choisissez d'abord un niveau de priorité.";
+      return;
+    }
+    etat.numero = numero || null;
+    appliquer();
+  }
+
+  function afficherProjet() {
+    projetVisible = true;
+    if (!etat.type) etat.type = lireParametre("typeDefaut") || null;
+    majProjet();
+    $("numeroProjet").focus();
   }
 
   function retirer() {
     effacerMessages();
     lireObjet(function (objet) {
-      if (!PrioriteTag.lire(objet)) {
-        $("statut").textContent = "Ce courriel n'a aucune balise de priorité.";
-        return;
-      }
-      var nouvel = PrioriteTag.retirer(objet);
-      ecrireObjet(nouvel, function () {
-        etat.niveau = null;
-        etat.numero = null;
-        etat.type = null;
-        majNiveaux();
-        majProjet();
-        majApercu(nouvel);
-        majBanniere(null);
+      etat.niveau = null;
+      etat.confidentiel = false;
+      etat.numero = null;
+      etat.type = lireParametre("typeDefaut") || null;
+      projetVisible = lireParametre("demanderProjet") === true;
+      majNiveaux();
+      majProjet();
+      if (!PrioriteTag.lire(objet)) return;
+      ecrireObjet(PrioriteTag.retirer(objet), function () {
+        majBanniere();
         $("statut").textContent = "Balise retirée";
       });
     });
@@ -247,21 +213,27 @@
 
   // ---------- Vues ----------
 
-  function ouvrirParametres() {
+  function ouvrirOptions() {
     $("paramBanniere").checked = lireParametre("banniereActive") !== false;
     $("paramProjet").checked = lireParametre("demanderProjet") === true;
     var typeDefaut = lireParametre("typeDefaut") || "";
     document.querySelectorAll('input[name="typeDefaut"]').forEach(function (r) {
       r.checked = r.value === typeDefaut;
     });
-    $("statutParametres").textContent = "";
+    $("statutOptions").textContent = "";
     $("vuePrincipale").hidden = true;
-    $("vueParametres").hidden = false;
+    $("vueOptions").hidden = false;
   }
 
-  function fermerParametres() {
-    $("vueParametres").hidden = true;
+  function fermerOptions() {
+    $("vueOptions").hidden = true;
     $("vuePrincipale").hidden = false;
+    // Appliquer les nouvelles options, sans masquer un projet déjà saisi.
+    if (!etat.numero) {
+      projetVisible = lireParametre("demanderProjet") === true;
+      etat.type = lireParametre("typeDefaut") || etat.type;
+      majProjet();
+    }
   }
 
   // ---------- Initialisation ----------
@@ -270,11 +242,25 @@
     document.querySelectorAll(".niveau").forEach(function (b) {
       b.addEventListener("click", function () { choisirNiveau(b.dataset.niveau); });
     });
+    $("caseConfidentiel").addEventListener("change", function (e) { basculerConfidentiel(e.target.checked); });
+    document.querySelectorAll(".type").forEach(function (b) {
+      b.addEventListener("click", function () { choisirType(b.dataset.type); });
+    });
 
-    $("lienProjet").addEventListener("click", ajouterProjet);
+    $("numeroProjet").addEventListener("input", function (e) {
+      var propre = e.target.value.replace(/\D/g, "");
+      if (propre !== e.target.value) e.target.value = propre;
+      $("erreurProjet").textContent = "";
+    });
+    $("numeroProjet").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); validerNumero(); }
+    });
+    $("numeroProjet").addEventListener("change", validerNumero);
+
+    $("lienAjouterProjet").addEventListener("click", afficherProjet);
     $("btnRetirer").addEventListener("click", retirer);
-    $("btnParametres").addEventListener("click", ouvrirParametres);
-    $("btnRetour").addEventListener("click", fermerParametres);
+    $("lienOptions").addEventListener("click", ouvrirOptions);
+    $("btnRetour").addEventListener("click", fermerOptions);
 
     $("paramBanniere").addEventListener("change", function (e) {
       enregistrerParametre("banniereActive", e.target.checked);
@@ -294,16 +280,26 @@
 
   function initialiser() {
     brancher();
+    etat.type = lireParametre("typeDefaut") || null;
+    projetVisible = lireParametre("demanderProjet") === true;
+
     lireObjet(function (objet) {
       var balise = PrioriteTag.lire(objet);
       if (balise) {
         etat.niveau = balise.niveau;
-        etat.type = balise.type;
-        etat.numero = balise.numero;
+        etat.confidentiel = balise.confidentiel;
+        if (balise.numero) {
+          // Un projet existant est toujours affiché, peu importe l'option.
+          etat.type = balise.type;
+          etat.numero = balise.numero;
+          projetVisible = true;
+        }
+        // Balise tapée à la main : la compléter (pastille, cadenas, espaces).
+        var normalise = PrioriteTag.normaliser(objet);
+        if (normalise !== objet) ecrireObjet(normalise);
       }
       majNiveaux();
       majProjet();
-      majApercu(objet);
     });
   }
 

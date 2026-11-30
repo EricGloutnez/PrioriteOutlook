@@ -15,13 +15,8 @@
   --p2: #f3c623;
   --p3: #2e7d32;
   --confidentiel: #6a3fa0;
+  --info: #1f3a5f;
 
-  /* Texte des puces teintées (plus foncé que la couleur du niveau) */
-  --urgent-texte: #8e1c1c;
-  --p1-texte: #9a4a06;
-  --p2-texte: #6e5700;
-  --p3-texte: #1f5a22;
-  --confidentiel-texte: #4b2c73;
 
   color-scheme: light;
 }
@@ -39,11 +34,7 @@
     --erreur: #f2938b;
     --choisi: #ffffff;
 
-    --urgent-texte: #f4a3a3;
-    --p1-texte: #f6b27a;
-    --p2-texte: #f6dc7a;
-    --p3-texte: #9fd3a2;
-    --confidentiel-texte: #c9b3ec;
+    --info: #6d8fbf;
     color-scheme: dark;
   }
 }
@@ -67,7 +58,11 @@ body {
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/* ---------- En-tête ---------- */
+/* ---------- Barre du haut (lien Options) ---------- */
+
+.barre-haut { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+
+/* ---------- En-tête des Options ---------- */
 
 .entete {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -82,45 +77,6 @@ body {
 }
 .bouton-icone svg { width: 20px; height: 20px; fill: currentColor; }
 .bouton-icone:hover { background: var(--fond-2); color: var(--texte); }
-
-/* ---------- Aperçu de l'objet ---------- */
-
-.apercu-objet {
-  border: 1px solid var(--trait);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 14px;
-}
-.apercu-titre {
-  display: block;
-  font-family: Consolas, "Cascadia Mono", monospace;
-  font-size: 12px;
-  color: var(--texte-2);
-  margin-bottom: 6px;
-}
-.apercu-ligne { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.puce-balise {
-  flex-shrink: 0;
-  font-family: Consolas, "Cascadia Mono", monospace;
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--fond-2);
-  color: var(--texte-2);
-  max-width: 100%;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.apercu-reste {
-  color: var(--texte-2); font-size: 13px; min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
-/* Teintes de la puce selon le niveau */
-.puce-balise[data-niveau="URGENT"]       { background: color-mix(in srgb, var(--urgent) 16%, var(--fond)); color: var(--urgent-texte); }
-.puce-balise[data-niveau="P1"]           { background: color-mix(in srgb, var(--p1) 18%, var(--fond)); color: var(--p1-texte); }
-.puce-balise[data-niveau="P2"]           { background: color-mix(in srgb, var(--p2) 28%, var(--fond)); color: var(--p2-texte); }
-.puce-balise[data-niveau="P3"]           { background: color-mix(in srgb, var(--p3) 16%, var(--fond)); color: var(--p3-texte); }
-.puce-balise[data-niveau="CONFIDENTIEL"] { background: color-mix(in srgb, var(--confidentiel) 16%, var(--fond)); color: var(--confidentiel-texte); }
 
 /* ---------- Niveaux : boutons neutres avec pastille de couleur ---------- */
 
@@ -155,6 +111,7 @@ body {
 .c-p1 { background: var(--p1); }
 .c-p2 { background: var(--p2); }
 .c-p3 { background: var(--p3); }
+.c-info { background: var(--info); }
 .cadenas { width: 16px; height: 16px; fill: var(--confidentiel); flex-shrink: 0; }
 
 .niveau:focus-visible, .type:focus-visible, .bouton:focus-visible,
@@ -166,17 +123,7 @@ body {
 .erreur { color: var(--erreur); font-size: 13px; margin: 6px 0 0; min-height: 18px; }
 .erreur:empty { min-height: 0; margin: 0; }
 
-/* ---------- Ligne du projet ---------- */
-
-.ligne-projet {
-  display: flex; align-items: center; gap: 8px;
-  margin-top: 14px;
-  padding: 9px 12px;
-  background: var(--fond-2);
-  border-radius: 8px;
-}
-.icone-projet { width: 18px; height: 18px; fill: var(--texte-2); flex-shrink: 0; }
-.projet-texte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ---------- Liens ---------- */
 
 .lien {
   padding: 0; border: 0; background: none;
@@ -197,7 +144,7 @@ body {
 
 .statut { font-size: 13px; color: var(--texte-2); margin: 10px 0 0; min-height: 18px; }
 
-/* ---------- Paramètres ---------- */
+/* ---------- Options ---------- */
 
 .bascule {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
@@ -212,21 +159,12 @@ body {
 .choix-defaut label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .choix-defaut input { accent-color: var(--accent); }
 
-/* ---------- Fenêtre « Numéro de projet » ---------- */
+/* ---------- Section Projet ---------- */
 
-body.dialogue { padding: 20px 20px 16px; }
-.entete-dialogue { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-.entete-dialogue h1 { font-size: 17px; font-weight: 600; margin: 0; }
-.pastille {
-  display: inline-block; padding: 3px 10px; border-radius: 6px;
-  font-weight: 600; font-size: 13px; color: #ffffff;
-}
-.pastille.niveau-urgent { background: var(--urgent); }
-.pastille.niveau-p1 { background: var(--p1); }
-.pastille.niveau-p2 { background: var(--p2); color: #3a2e00; }
-.pastille.niveau-p3 { background: var(--p3); }
-.pastille.niveau-confidentiel { background: var(--confidentiel); }
-
+.projet { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--trait); }
+.projet h2 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.facultatif { font-weight: 400; color: var(--texte-2); margin-left: 4px; }
+.lien-projet { display: block; margin-top: 14px; }
 .types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .type {
   min-height: 36px; border-radius: 6px; font: inherit; cursor: pointer;
@@ -247,12 +185,16 @@ body.dialogue { padding: 20px 20px 16px; }
 }
 .champ input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
 
-.apercu-dialogue {
-  margin: 10px 0 0; min-height: 19px; font-size: 13px; color: var(--texte-2);
-  font-family: Consolas, "Cascadia Mono", monospace;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .niveau { transition: none; }
 }
 
+
+/* ---------- Case Confidentiel ---------- */
+
+.case-confidentiel {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 14px; cursor: pointer; font-weight: 600;
+}
+.case-confidentiel input { width: 18px; height: 18px; margin: 0; accent-color: var(--confidentiel); }

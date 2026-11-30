@@ -1,24 +1,36 @@
 # Priorité Bonneville — complément Outlook
 
-Complément Web pour Outlook qui ajoute un niveau de priorité, et au besoin un numéro de projet, dans l'objet des courriels. Chez les destinataires de Bonneville, une règle de réception côté serveur applique une catégorie de couleur selon la balise.
+Complément Web pour Outlook qui ajoute un niveau de priorité, l'état Confidentiel et, au besoin, un numéro de projet au début de l'objet des courriels. Chez les destinataires de Bonneville, des règles de réception côté serveur appliquent les catégories de couleur correspondantes.
 
 | Niveau | Objet sans projet | Objet avec projet | Catégorie chez le destinataire |
 |---|---|---|---|
-| Urgent | `🔴 [URGENT] Objet` | `🔴 [M_12345_URGENT] Objet` | Priorité · Urgent (rouge) |
-| P1 | `🟠 [P1] Objet` | `🟠 [R_12345_P1] Objet` | Priorité · P1 (orange) |
-| P2 | `🟡 [P2] Objet` | `🟡 [M_12345_P2] Objet` | Priorité · P2 (jaune) |
-| P3 | `🟢 [P3] Objet` | `🟢 [R_12345_P3] Objet` | Priorité · P3 (vert) |
-| Confidentiel | `🟣 [CONFIDENTIEL] Objet` | `🟣 [CONFIDENTIEL_M_12345] Objet` | CONFIDENTIEL (mauve) |
+| Urgent | `🔴 URGENT - Objet` | `🔴 URGENT - R 20871 - Objet` | Priorité · Urgent (rouge) |
+| P1 | `🟠 P1 - Objet` | `🟠 P1 - GP 12345 - Objet` | Priorité · P1 (orange) |
+| P2 | `🟡 P2 - Objet` | `🟡 P2 - R 20871 - Objet` | Priorité · P2 (jaune) |
+| P3 | `🟢 P3 - Objet` | `🟢 P3 - GP 12345 - Objet` | Priorité · P3 (vert) |
+| Info | `🔵 INFO - Objet` | `🔵 INFO - GP 12345 - Objet` | Priorité · Info (bleu foncé) |
 
-M = Multi, R = Résidentiel. Le numéro de projet contient des chiffres seulement. La pastille de couleur rend le niveau visible dans la liste des courriels de tous les destinataires, même externes ; elle est remplacée ou retirée avec la balise. La balise est placée au début de l'objet (après RE: ou TR: dans une réponse ou un transfert), suivie d'un espace ; l'employé écrit ensuite le reste de l'objet. Pour un courriel confidentiel, CONFIDENTIEL passe en avant de tout.
+**Confidentiel est un état**, qui s'ajoute au niveau ou s'utilise seul ; le cadenas et le mot CONFIDENTIEL passent en avant de tout :
 
-Le complément fonctionne dans l'Outlook classique et le nouvel Outlook pour Windows, en rédaction. Sur Android et iPhone, la balise se tape à la main dans l'objet ; les règles de réception la reconnaissent de la même façon.
+- `🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Objet` : catégories « Priorité · P1 » et « CONFIDENTIEL » (mauve)
+- `🔒 CONFIDENTIEL - Objet` : catégorie « CONFIDENTIEL »
+
+R = Résidentiel, GP = Grands Projets, suivis d'un espace et du numéro (chiffres seulement). Le type est facultatif : sans R ni GP, le numéro s'écrit seul, par exemple `🟠 P1 - 12345 - Objet`. Un nombre placé juste après le niveau est lu comme un numéro de projet. La balise est placée au début de l'objet, après RE: ou TR: dans une réponse ou un transfert. La pastille de couleur rend le niveau visible dans la liste des courriels de tous les destinataires, même externes.
+
+**Balise tapée à la main.** Le complément reconnaît une balise écrite directement dans l'objet, en majuscules ou en minuscules, par exemple `confidentiel p1 - gp12345 - Livraison`. Le niveau doit être suivi d'un espace, d'un tiret et d'un espace : « P1-Fall Cottage » n'est pas une balise. Dans ce cas, le complément ne demande rien (ni bannière de choix, ni rappel) et, à l'envoi, il complète la balise en silence pour qu'elle soit identique à celle du panneau : `🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Livraison`.
+
+Le complément fonctionne dans l'Outlook classique et le nouvel Outlook pour Windows, et dans Outlook sur le Web, en rédaction. Sur Android et iPhone, la balise se tape à la main ; elle part telle quelle (sans pastille ni cadenas), et les règles de réception la reconnaissent quand même.
 
 ## Fonctionnement
 
-À la création d'un courriel (nouveau, réponse, transfert), une bannière apparaît en haut du message avec le bouton « Choisir la priorité ». Il ouvre le panneau latéral, aussi accessible par le bouton « Priorité » du ruban (sous « Applications » dans Outlook sur le Web et le nouvel Outlook). Un clic sur un niveau écrit la balise dans l'objet ; si une balise existe déjà, elle est remplacée à sa place. « Retirer » l'enlève.
+À la création d'un courriel (nouveau, réponse, transfert), une bannière apparaît en haut du message avec le bouton « Choisir la priorité ». Il ouvre le panneau latéral, aussi accessible par le bouton « Priorité » du ruban (sous « Applications » dans Outlook sur le Web et le nouvel Outlook). Si l'objet a déjà une balise, la bannière l'affiche avec « Modifier ».
 
-Quand « Demander un numéro de projet » est activé, une fenêtre « Numéro de projet » s'ouvre après le choix du niveau : Multi ou Résidentiel (le type par défaut est présélectionné) et le numéro. « Appliquer » écrit la balise avec le projet ; « Passer » ou Échap écrit le niveau seul ; fermer la fenêtre par le X ne modifie rien. Le panneau affiche un aperçu de l'objet avec la balise en couleur, les niveaux sous forme de boutons à pastille, et une ligne Projet (« Multi · 11111 » ou « Aucun projet ») dont le lien « Modifier » ou « Ajouter » ouvre la même fenêtre au besoin.
+Dans le panneau :
+- un clic sur un niveau (Urgent, P1, P2, P3, Info) écrit la balise dans l'objet tout de suite ; une balise existante est remplacée à sa place ;
+- la case **Confidentiel** ajoute ou retire « 🔒 CONFIDENTIEL » au début ;
+- la section **Projet** (Résidentiel ou Grands Projets, facultatif, puis le numéro) : après le choix du niveau, le curseur se place dans le numéro ; Entrée ou un clic ailleurs l'applique ;
+- **Retirer** enlève toute la balise ;
+- **Options**, en haut à droite, ouvre les options de l'utilisateur.
 
 Si un courriel part sans balise, Outlook affiche un rappel au moment de l'envoi : on peut choisir une priorité ou envoyer quand même. L'envoi n'est jamais bloqué.
 
@@ -28,7 +40,7 @@ Si un courriel part sans balise, Outlook affiche un rappel au moment de l'envoi 
 manifest.template.xml   Gabarit du manifeste (jeton {{BASE_URL}})
 manifest.xml            Manifeste généré pour GitHub Pages
 config.json             Adresse d'hébergement (production et développement)
-src/                    Panneau, fenêtre du projet, gestionnaires d'événements, logique de balise
+src/                    Panneau, gestionnaires d'événements, logique de balise
 assets/                 Icônes
 scripts/                Scripts PowerShell (manifeste, catégories, règles, mise en forme)
 tests/tag.test.js       Tests de la logique de balise (node tests/tag.test.js)
@@ -74,7 +86,7 @@ gh api -X POST repos/EricGloutnez/PrioriteOutlook/pages -f "source[branch]=main"
 
 Les couleurs viennent des catégories et des règles de réception. Pour l'essai, deux possibilités.
 
-Dans Outlook : créer les catégories « Priorité · Urgent », « Priorité · P1 », « Priorité · P2 », « Priorité · P3 » et « CONFIDENTIEL » avec leur couleur, puis une règle par niveau, « si l'objet contient `[P1]` ou `_P1]`, classer dans la catégorie P1 » (pour Confidentiel : `[CONFIDENTIEL]` ou `[CONFIDENTIEL_`).
+Dans Outlook : créer les catégories « Priorité · Urgent », « Priorité · P1 », « Priorité · P2 », « Priorité · P3 », « Priorité · Info » et « CONFIDENTIEL » avec leur couleur, puis une règle par niveau, « si l'objet contient `P1 -`, classer dans la catégorie Priorité · P1 » (pour Confidentiel : `CONFIDENTIEL -` ou `CONFIDENTIEL P1`, etc.).
 
 Par PowerShell, sur votre propre boîte, si votre compte le permet :
 
@@ -87,17 +99,17 @@ Par PowerShell, sur votre propre boîte, si votre compte le permet :
 
 Ensuite, s'envoyer des courriels avec chaque niveau et vérifier la couleur.
 
-## Paramètres de l'utilisateur
+## Options de l'utilisateur
 
-L'engrenage du panneau ouvre les paramètres. Ils sont enregistrés dans la boîte aux lettres et suivent l'utilisateur d'un poste à l'autre.
+Le lien « Options » du panneau ouvre les options. Ils sont enregistrés dans la boîte aux lettres et suivent l'utilisateur d'un poste à l'autre.
 
-| Paramètre | Défaut | Effet |
+| Option | Défaut | Effet |
 |---|---|---|
-| Bannière et rappel à l'envoi | Activé | Désactivé : ni bannière ni rappel ; le bouton du ruban reste disponible. |
-| Demander un numéro de projet | Désactivé | Activé : la fenêtre « Numéro de projet » s'ouvre après chaque choix de niveau. Désactivé : le niveau s'applique en un clic ; le lien « Ajouter » de la ligne Projet ouvre la fenêtre au besoin. |
-| Type de projet par défaut | Aucun | Multi ou Résidentiel est présélectionné dans la fenêtre, et reste modifiable. |
+| Bannière et rappel à l'envoi | Activé | Désactivé : ni bannière ni rappel ; le bouton du ruban reste disponible. Une balise existante est quand même complétée à l'envoi. |
+| Demander un numéro de projet | Désactivé | Activé : la section Projet est toujours visible et le curseur s'y place après le choix du niveau. Désactivé : la section est masquée ; le lien « Ajouter un projet » l'affiche au besoin. |
+| Type de projet par défaut | Aucun | Résidentiel ou Grands Projets est présélectionné, et reste modifiable. |
 
-Si la balise du courriel contient déjà un projet (par exemple dans une réponse), la fenêtre s'ouvre toujours, préremplie avec le type et le numéro existants.
+Si la balise du courriel contient déjà un projet (par exemple dans une réponse), la section Projet s'affiche toujours, préremplie.
 
 ## Retirer le complément (employé)
 
@@ -115,7 +127,7 @@ Met en gras et en couleur les lignes des courriels balisés dans la boîte de r�
 .\scripts\MiseEnFormeConditionnelle.ps1 -Desactiver
 ```
 
-Outlook n'offre pas l'orange ni un jaune lisible dans cette fonction : P1 est en bordeaux et P2 en olive.
+Outlook n'offre pas l'orange ni un jaune lisible dans cette fonction : P1 est en bordeaux, P2 en olive et Info en bleu marine.
 
 ## À valider à l'essai
 
@@ -125,8 +137,9 @@ Ces points n'ont pas pu être testés dans Outlook pendant le développement :
 2. **Événements en chargement manuel** : la bannière et le rappel à l'envoi peuvent ne s'activer qu'une fois le complément déployé par un administrateur.
 3. **Rappel à l'envoi** : bouton « Choisir la priorité » qui ouvre le panneau (exige Mailbox 1.14 ; sinon, rappel avec les boutons standards d'Outlook).
 4. **Lecture des paramètres dans les événements** (roamingSettings) dans l'Outlook classique.
-5. **Règles de réception** : reconnaissance de `[P1]` et `_P1]` par SubjectContainsWords, avec les crochets et le trait de soulignement. Vérifier aussi qu'un objet comme « P1-Fall Cottage » (sans crochets) ne reçoit aucune catégorie.
-6. **Mise en forme conditionnelle** : traitement du crochet dans le filtre `LIKE '%[P1%'`.
+5. **Règles de réception** : reconnaissance de `P1 -` (espaces et tiret) par SubjectContainsWords, et double catégorie (niveau et CONFIDENTIEL) sur un courriel confidentiel. Vérifier qu'un objet comme « P1-Fall Cottage » ne reçoit aucune catégorie. Limite connue : un objet ordinaire qui contient « INFO - » ou « P1 - » ailleurs qu'au début reçoit aussi la catégorie.
+6. **Mise en forme conditionnelle** : traitement du tiret et des émojis dans le filtre `LIKE '%P1 -%'`.
+8. **Normalisation à l'envoi** : complétion d'une balise tapée à la main (pastille, cadenas, espaces) dans l'Outlook classique.
 7. **Noms des cmdlets Graph** des catégories (module Microsoft.Graph.Users).
 
 ## Développement local (facultatif)

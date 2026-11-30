@@ -5,19 +5,25 @@
 
 .DESCRIPTION
     Règles créées (nom → mots recherchés dans l'objet → catégorie) :
-      Priorité - URGENT        [URGENT]        _URGENT]        Priorité · Urgent
-      Priorité - P1            [P1]            _P1]            Priorité · P1
-      Priorité - P2            [P2]            _P2]            Priorité · P2
-      Priorité - P3            [P3]            _P3]            Priorité · P3
-      Priorité - CONFIDENTIEL  [CONFIDENTIEL]  [CONFIDENTIEL_  CONFIDENTIEL
+      Priorité - URGENT        « URGENT - »              Priorité · Urgent
+      Priorité - P1            « P1 - »                  Priorité · P1
+      Priorité - P2            « P2 - »                  Priorité · P2
+      Priorité - P3            « P3 - »                  Priorité · P3
+      Priorité - INFO          « INFO - »                Priorité · Info
+      Priorité - CONFIDENTIEL  « CONFIDENTIEL - »,       CONFIDENTIEL
+                               « CONFIDENTIEL P1 », etc.
 
-    La pastille de couleur placée devant la balise (🟠 etc.) n'est pas
-    nécessaire à la règle : une balise tapée à la main est reconnue.
+    Format de l'objet : 🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Objet
+    Un courriel confidentiel reçoit deux catégories (le niveau et
+    CONFIDENTIEL). La pastille et le cadenas ne sont pas nécessaires :
+    une balise tapée à la main sur un téléphone est reconnue.
 
-    Les deux formes couvrent [P1] et [M_12345_P1] / [R_12345_P1], ainsi que
-    [CONFIDENTIEL] et [CONFIDENTIEL_M_12345].
-    À VALIDER À L'ESSAI : la façon dont SubjectContainsWords traite les
-    crochets et le trait de soulignement (voir README, « À valider »).
+    Limites (les règles de réception ne savent pas chercher au début de
+    l'objet seulement) : un objet ordinaire qui contient « INFO - » ou
+    « P1 - » reçoit aussi la catégorie. « P1-Fall » (sans espaces) n'est
+    pas touché.
+    À VALIDER À L'ESSAI : la recherche de « P1 - » par SubjectContainsWords
+    (espaces et tiret) ; voir README, « À valider ».
 
     - Idempotent : une règle existante du même nom est mise à jour.
     - -WhatIf affiche ce qui serait fait sans rien modifier.
@@ -53,14 +59,24 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$Niveaux = @('URGENT', 'P1', 'P2', 'P3', 'CONFIDENTIEL')
+$Niveaux = @('URGENT', 'P1', 'P2', 'P3', 'INFO', 'CONFIDENTIEL')
 $NomsCategories = @{
     'URGENT'       = 'Priorité · Urgent'
     'P1'           = 'Priorité · P1'
     'P2'           = 'Priorité · P2'
     'P3'           = 'Priorité · P3'
+    'INFO'         = 'Priorité · Info'
     'CONFIDENTIEL' = 'CONFIDENTIEL'
 }
+
+# Mots recherchés pour CONFIDENTIEL : seul, suivi d'un niveau (tapé à la
+# main), suivi d'une pastille, ou précédé du cadenas.
+$Pastilles = @(0x1F534, 0x1F7E0, 0x1F7E1, 0x1F7E2, 0x1F535) | ForEach-Object { [char]::ConvertFromUtf32($_) }
+$Cadenas   = [char]::ConvertFromUtf32(0x1F512)
+$MotsConfidentiel = @('CONFIDENTIEL -') +
+    (@('URGENT', 'P1', 'P2', 'P3', 'INFO') | ForEach-Object { "CONFIDENTIEL $_" }) +
+    ($Pastilles | ForEach-Object { "CONFIDENTIEL $_" }) +
+    @("$Cadenas CONFIDENTIEL")
 $PrefixeRegle = 'Priorité - '
 
 # ---------- Journal ----------
@@ -97,8 +113,7 @@ foreach ($boite in $Boites) {
         $regles = @(Get-InboxRule -Mailbox $boite)
         foreach ($niveau in $Niveaux) {
             $nom = "$PrefixeRegle$niveau"
-            $mots = if ($niveau -eq 'CONFIDENTIEL') { @('[CONFIDENTIEL]', '[CONFIDENTIEL_') }
-                    else { @("[$niveau]", "_$niveau]") }
+            $mots = if ($niveau -eq 'CONFIDENTIEL') { $MotsConfidentiel } else { @("$niveau -") }
             $existante = $regles | Where-Object { $_.Name -eq $nom } | Select-Object -First 1
 
             if ($existante) {

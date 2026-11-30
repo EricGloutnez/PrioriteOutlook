@@ -12,7 +12,8 @@
       P1            bordeaux (Outlook n'offre pas l'orange ici)
       P2            olive    (le jaune vif serait illisible)
       P3            vert
-      CONFIDENTIEL  mauve
+      INFO          bleu marine
+      CONFIDENTIEL  mauve (règle placée en dernier)
 
     - Outlook classique pour Windows seulement : le nouvel Outlook et
       les applications mobiles n'offrent pas cette fonction.
@@ -49,6 +50,7 @@ $Formats = [ordered]@{
     'P1'           = 2    # olColorMaroon
     'P2'           = 4    # olColorOlive
     'P3'           = 3    # olColorGreen
+    'INFO'         = 5    # olColorNavy
     'CONFIDENTIEL' = 6    # olColorPurple
 }
 $PrefixeRegle = 'Priorité - '
@@ -97,13 +99,16 @@ if ($Activer) {
         $nom = "$PrefixeRegle$niveau"
         if ($PSCmdlet.ShouldProcess($nom, 'Ajouter la règle de mise en forme')) {
             $r = $regles.Add($nom)
-            # Filtre DASL : couvre [P1] et [M_12345_P1], ou [CONFIDENTIEL] et
-            # [CONFIDENTIEL_M_12345]. À VALIDER À L'ESSAI : crochets dans LIKE.
+            # Filtre DASL sur l'objet, format « 🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Objet ».
+            # À VALIDER À L'ESSAI : traitement du tiret et des émojis dans LIKE.
             $sujet = '"urn:schemas:httpmail:subject"'
             $r.Filter = if ($niveau -eq 'CONFIDENTIEL') {
-                "$sujet LIKE '%[CONFIDENTIEL%'"
+                $cadenas = [char]::ConvertFromUtf32(0x1F512)
+                (@('CONFIDENTIEL -', "$cadenas CONFIDENTIEL") +
+                 (@('URGENT', 'P1', 'P2', 'P3', 'INFO') | ForEach-Object { "CONFIDENTIEL $_" }) |
+                    ForEach-Object { "$sujet LIKE '%$_%'" }) -join ' OR '
             } else {
-                "$sujet LIKE '%[$niveau]%' OR $sujet LIKE '%_$niveau]%'"
+                "$sujet LIKE '%$niveau -%'"
             }
             $r.Font.Bold  = $true
             $r.Font.Color = $Formats[$niveau]

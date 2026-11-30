@@ -11,13 +11,13 @@
            xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
            xsi:type="MailApp">
   <Id>ea420deb-9358-414f-8a4d-a5c0262f0ea1</Id>
-  <Version>1.0.2.0</Version>
+  <Version>1.0.3.0</Version>
   <ProviderName>Bonneville</ProviderName>
   <DefaultLocale>fr-CA</DefaultLocale>
   <DisplayName DefaultValue="Priorité Bonneville"/>
-  <Description DefaultValue="Ajoute un niveau de priorité (Urgent, P1, P2, P3, Confidentiel) et, au besoin, un numéro de projet dans l'objet des courriels."/>
-  <IconUrl DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-64.png?v=2"/>
-  <HighResolutionIconUrl DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-128.png?v=2"/>
+  <Description DefaultValue="Ajoute un niveau de priorité (Urgent, P1, P2, P3, Info), l'état Confidentiel et, au besoin, un numéro de projet dans l'objet des courriels."/>
+  <IconUrl DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-64.png?v=3"/>
+  <HighResolutionIconUrl DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-128.png?v=3"/>
   <SupportUrl DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/"/>
   <AppDomains>
     <AppDomain>https://ericgloutnez.github.io/PrioriteOutlook</AppDomain>
@@ -100,15 +100,15 @@
       </Hosts>
       <Resources>
         <bt:Images>
-          <bt:Image id="Icon.16" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-16.png?v=2"/>
-          <bt:Image id="Icon.32" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-32.png?v=2"/>
-          <bt:Image id="Icon.80" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-80.png?v=2"/>
+          <bt:Image id="Icon.16" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-16.png?v=3"/>
+          <bt:Image id="Icon.32" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-32.png?v=3"/>
+          <bt:Image id="Icon.80" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/assets/icon-80.png?v=3"/>
         </bt:Images>
         <bt:Urls>
-          <bt:Url id="Commands.Url" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/src/commands.html?v=6"/>
-          <bt:Url id="Taskpane.Url" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/src/taskpane.html?v=6"/>
-          <bt:Url id="WebViewRuntime.Url" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/src/commands.html?v=6"/>
-          <bt:Url id="JSRuntime.Url" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/src/launchevent.js?v=6"/>
+          <bt:Url id="Commands.Url" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/src/commands.html?v=8"/>
+          <bt:Url id="Taskpane.Url" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/src/taskpane.html?v=8"/>
+          <bt:Url id="WebViewRuntime.Url" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/src/commands.html?v=8"/>
+          <bt:Url id="JSRuntime.Url" DefaultValue="https://ericgloutnez.github.io/PrioriteOutlook/src/launchevent.js?v=8"/>
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="Groupe.Label" DefaultValue="Priorité"/>

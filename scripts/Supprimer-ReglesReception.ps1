@@ -33,7 +33,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$NomsRegles = @('URGENT', 'P1', 'P2', 'P3', 'CONFIDENTIEL') | ForEach-Object { "Priorité - $_" }
+$NomsRegles = @('URGENT', 'P1', 'P2', 'P3', 'INFO', 'CONFIDENTIEL') | ForEach-Object { "Priorité - $_" }
 
 # ---------- Journal ----------
 $dossierJournal = Join-Path $PSScriptRoot 'journaux'
