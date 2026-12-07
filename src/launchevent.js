@@ -3,13 +3,14 @@
  *
  *  - OnNewMessageCompose : affiche une bannière en haut du courriel :
  *    « Aucune priorité choisie… » avec « Choisir la priorité », ou, si
- *    l'objet a déjà une balise (réponse, transfert, balise tapée à la
- *    main), « Priorité : P1 - GP 12345 » avec « Modifier ».
+ *    l'objet a déjà une priorité (réponse, transfert, priorité tapée à la
+ *    main sous n'importe quelle variante), « Priorité : P1 - GP 12345 »
+ *    avec « Modifier ». Une réponse ou un transfert sans priorité est
+ *    traité comme un nouveau courriel.
  *  - OnMessageSend (Smart Alerts, mode PromptUser) :
- *      · balise présente (même tapée à la main) : elle est complétée et
- *        normalisée en silence (pastille, cadenas, majuscules, espaces),
- *        puis le courriel part, sans rien demander ;
- *      · aucune balise : rappel « Aucune priorité choisie… », avec le
+ *      · priorité détectée : le courriel part, sans rien demander ; l'objet
+ *        n'est JAMAIS réécrit, il part tel que l'auteur l'a écrit ;
+ *      · aucune priorité : rappel « Aucune priorité choisie… », avec le
  *        choix d'en choisir une ou d'envoyer quand même.
  *    L'envoi n'est jamais bloqué.
  *
@@ -21,8 +22,7 @@
  *  prévu » au moment de l'envoi.
  *
  * Le paramètre « Bannière et rappel à l'envoi » (roamingSettings, clé
- * banniereActive) désactive la bannière et le rappel ; la normalisation
- * d'une balise existante, elle, s'applique toujours.
+ * banniereActive) désactive la bannière et le rappel.
  *
  * IMPORTANT : dans l'Outlook classique, ce fichier est exécuté seul (sans
  * page HTML). Il ne peut donc pas charger tag.js : la section « Copie de
@@ -55,15 +55,24 @@ var PRIORITE_LOGIQUE = {};
   // Préfixes de réponse et de transfert placés avant la balise.
   var REGEX_PREFIXES = /^(?:\s*(?:RE|TR|FW|FWD|RÉF|REF)\s*:\s*)+/i;
 
+  // Séparateur : tiret court, long ou cadratin, ou deux-points, avec ou
+  // sans espaces autour.
+  var SEP = "\\s*[\\-\\u2013\\u2014:]\\s*";
+
   // Balise au début de l'objet (après les préfixes).
-  // 1 : CONFIDENTIEL   2 : niveau   3 : GP ou R   4 : numéro
+  // 1 : CONFIDENTIEL (avec niveau)   2 : niveau
+  // 3 : CONFIDENTIEL (seul)          4 : GP ou R   5 : numéro
   var REGEX_BALISE = new RegExp(
     "^(?:\\uD83D\\uDD12\\uFE0F?\\s*)?" +
-    "(?:(CONFIDENTIEL)\\s*)?" +
-    "(?:(?:\\uD83D\\uDD34|\\uD83D\\uDFE0|\\uD83D\\uDFE1|\\uD83D\\uDFE2|\\uD83D\\uDD35|\\uD83D\\uDFE3)\\uFE0F?\\s*)?" +
-    "(URGENT|P1|P2|P3|INFO)?" +
-    "\\s+-(?:\\s+|$)" +
-    "(?:(?:(GP|R)\\s*)?(\\d+)\\s+-(?:\\s+|$))?",
+    "(?:" +
+      "(?:(CONFIDENTIEL)[\\s\\-\\u2013\\u2014:]*)?" +
+      "(?:(?:\\uD83D\\uDD34|\\uD83D\\uDFE0|\\uD83D\\uDFE1|\\uD83D\\uDFE2|\\uD83D\\uDD35|\\uD83D\\uDFE3)\\uFE0F?\\s*)?" +
+      "(URGENT|P1|P2|P3|INFO)" +
+    "|" +
+      "(CONFIDENTIEL)" +
+    ")" +
+    SEP +
+    "(?:(?:(GP|R)\\s*)?(\\d+)" + SEP + ")?",
     "i"
   );
 
@@ -77,12 +86,12 @@ var PRIORITE_LOGIQUE = {};
     objet = objet || "";
     var prefixes = (REGEX_PREFIXES.exec(objet) || [""])[0];
     var m = REGEX_BALISE.exec(objet.slice(prefixes.length));
-    if (!m || (!m[1] && !m[2])) return null;
+    if (!m) return null;
     return {
-      confidentiel: !!m[1],
+      confidentiel: !!(m[1] || m[3]),
       niveau: m[2] ? m[2].toUpperCase() : null,
-      type: m[3] ? m[3].toUpperCase() : null,
-      numero: m[4] || null,
+      type: m[4] ? m[4].toUpperCase() : null,
+      numero: m[5] || null,
       debut: prefixes.length,
       fin: prefixes.length + m[0].length
     };
@@ -152,16 +161,6 @@ var PRIORITE_LOGIQUE = {};
     return appliquer(objet, {});
   }
 
-  /**
-   * Réécrit une balise tapée à la main sous sa forme complète.
-   * Retourne l'objet inchangé s'il n'a pas de balise.
-   */
-  function normaliser(objet) {
-    var b = lire(objet);
-    if (!b) return objet || "";
-    return appliquer(objet, b);
-  }
-
   global.PrioriteTag = {
     NIVEAUX: NIVEAUX,
     TYPES: TYPES,
@@ -171,14 +170,12 @@ var PRIORITE_LOGIQUE = {};
     construire: construire,
     texte: texte,
     appliquer: appliquer,
-    retirer: retirer,
-    normaliser: normaliser
+    retirer: retirer
   };
 })(PRIORITE_LOGIQUE);
 // ---------- Copie de tag.js (fin) ----------
 
 function prioriteLire(objet) { return PRIORITE_LOGIQUE.PrioriteTag.lire(objet); }
-function prioriteNormaliser(objet) { return PRIORITE_LOGIQUE.PrioriteTag.normaliser(objet); }
 function prioriteTexte(balise) { return PRIORITE_LOGIQUE.PrioriteTag.texte(balise); }
 
 /**
@@ -293,18 +290,9 @@ function onMessageSendHandler(event) {
           terminer({ allowEvent: true });
           return;
         }
-        var objet = r.value || "";
-
-        // Balise présente : la compléter en silence, puis laisser partir.
-        if (prioriteLire(objet)) {
-          var normalise = prioriteNormaliser(objet);
-          if (normalise === objet) {
-            terminer({ allowEvent: true });
-            return;
-          }
-          item.subject.setAsync(normalise, function () {
-            terminer({ allowEvent: true });
-          });
+        // Priorité détectée : l'objet part tel quel, sans rien demander.
+        if (prioriteLire(r.value || "")) {
+          terminer({ allowEvent: true });
           return;
         }
 

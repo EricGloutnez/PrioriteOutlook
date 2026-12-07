@@ -294,9 +294,8 @@
           etat.numero = balise.numero;
           projetVisible = true;
         }
-        // Balise tapée à la main : la compléter (pastille, cadenas, espaces).
-        var normalise = PrioriteTag.normaliser(objet);
-        if (normalise !== objet) ecrireObjet(normalise);
+        // L'objet n'est pas réécrit à l'ouverture : seule une action dans
+        // le panneau écrit la forme complète.
       }
       majNiveaux();
       majProjet();

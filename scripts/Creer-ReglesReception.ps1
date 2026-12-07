@@ -5,25 +5,29 @@
 
 .DESCRIPTION
     Règles créées (nom → mots recherchés dans l'objet → catégorie) :
-      Priorité - URGENT        « URGENT - »              Priorité · Urgent
-      Priorité - P1            « P1 - »                  Priorité · P1
-      Priorité - P2            « P2 - »                  Priorité · P2
-      Priorité - P3            « P3 - »                  Priorité · P3
-      Priorité - INFO          « INFO - »                Priorité · Info
-      Priorité - CONFIDENTIEL  « CONFIDENTIEL - »,       CONFIDENTIEL
+      Priorité - URGENT        URGENT + séparateur       Priorité · Urgent
+      Priorité - P1            P1 + séparateur           Priorité · P1
+      Priorité - P2            P2 + séparateur           Priorité · P2
+      Priorité - P3            P3 + séparateur           Priorité · P3
+      Priorité - INFO          INFO + séparateur         Priorité · Info
+      Priorité - CONFIDENTIEL  CONFIDENTIEL + séparateur, CONFIDENTIEL
                                « CONFIDENTIEL P1 », etc.
 
-    Format de l'objet : 🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Objet
-    Un courriel confidentiel reçoit deux catégories (le niveau et
-    CONFIDENTIEL). La pastille et le cadenas ne sont pas nécessaires :
-    une balise tapée à la main sur un téléphone est reconnue.
+    Séparateurs reconnus (comme dans le complément) : tiret court, long
+    ou cadratin, ou deux-points, avec ou sans espace avant :
+    « P1- », « P1 - », « P1– », « P1 – », « P1— », « P1 — », « P1: »,
+    « P1 : ».
+
+    Format écrit par le panneau : 🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Objet
+    Un objet tapé à la main n'est jamais réécrit : la pastille et le
+    cadenas ne sont pas nécessaires à la règle. Un courriel confidentiel
+    reçoit deux catégories (le niveau et CONFIDENTIEL).
 
     Limites (les règles de réception ne savent pas chercher au début de
-    l'objet seulement) : un objet ordinaire qui contient « INFO - » ou
-    « P1 - » reçoit aussi la catégorie. « P1-Fall » (sans espaces) n'est
-    pas touché.
-    À VALIDER À L'ESSAI : la recherche de « P1 - » par SubjectContainsWords
-    (espaces et tiret) ; voir README, « À valider ».
+    l'objet seulement) : un objet qui contient « INFO: » ou « P1- »
+    ailleurs qu'au début reçoit aussi la catégorie.
+    À VALIDER À L'ESSAI : la recherche des séparateurs par
+    SubjectContainsWords ; voir README, « À valider ».
 
     - Idempotent : une règle existante du même nom est mise à jour.
     - -WhatIf affiche ce qui serait fait sans rien modifier.
@@ -69,11 +73,19 @@ $NomsCategories = @{
     'CONFIDENTIEL' = 'CONFIDENTIEL'
 }
 
-# Mots recherchés pour CONFIDENTIEL : seul, suivi d'un niveau (tapé à la
-# main), suivi d'une pastille, ou précédé du cadenas.
+# Toutes les façons d'écrire « mot + séparateur » : tiret court, long
+# (U+2013) ou cadratin (U+2014), ou deux-points, avec ou sans espace avant.
+$Separateurs = @('-', [string][char]0x2013, [string][char]0x2014, ':')
+function Get-Variantes([string]$mot) {
+    foreach ($s in $Separateurs) { "$mot$s"; "$mot $s" }
+}
+
+# Mots recherchés pour CONFIDENTIEL : suivi d'un séparateur (seul ou
+# « CONFIDENTIEL-P1 »), suivi d'un niveau, suivi d'une pastille, ou
+# précédé du cadenas.
 $Pastilles = @(0x1F534, 0x1F7E0, 0x1F7E1, 0x1F7E2, 0x1F535) | ForEach-Object { [char]::ConvertFromUtf32($_) }
 $Cadenas   = [char]::ConvertFromUtf32(0x1F512)
-$MotsConfidentiel = @('CONFIDENTIEL -') +
+$MotsConfidentiel = @(Get-Variantes 'CONFIDENTIEL') +
     (@('URGENT', 'P1', 'P2', 'P3', 'INFO') | ForEach-Object { "CONFIDENTIEL $_" }) +
     ($Pastilles | ForEach-Object { "CONFIDENTIEL $_" }) +
     @("$Cadenas CONFIDENTIEL")
@@ -113,7 +125,7 @@ foreach ($boite in $Boites) {
         $regles = @(Get-InboxRule -Mailbox $boite)
         foreach ($niveau in $Niveaux) {
             $nom = "$PrefixeRegle$niveau"
-            $mots = if ($niveau -eq 'CONFIDENTIEL') { $MotsConfidentiel } else { @("$niveau -") }
+            $mots = if ($niveau -eq 'CONFIDENTIEL') { $MotsConfidentiel } else { @(Get-Variantes $niveau) }
             $existante = $regles | Where-Object { $_.Name -eq $nom } | Select-Object -First 1
 
             if ($existante) {

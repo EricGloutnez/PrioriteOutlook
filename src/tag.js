@@ -10,13 +10,22 @@
  *   🔒 CONFIDENTIEL - Objet                confidentiel seul
  *
  * Niveaux : URGENT, P1, P2, P3, INFO. Confidentiel est un état, qui
- * s'ajoute (ou non) au niveau. Le niveau doit être suivi d'un espace,
- * d'un tiret et d'un espace ( - ), pour ne pas confondre la balise avec
- * un objet ordinaire comme « P1-Fall Cottage ».
+ * s'ajoute (ou non) au niveau.
  *
- * Une balise tapée à la main (majuscules ou minuscules, sans pastille ni
- * cadenas, « GP12345 » sans espace) est reconnue ; normaliser() la
- * réécrit sous sa forme complète, identique à celle du panneau.
+ * Détection (balise tapée à la main ou écrite par le panneau) :
+ *  - au début de l'objet, après RE:, RE :, TR:, TR :, FW:, etc. ;
+ *  - majuscules ou minuscules, avec ou sans pastille et cadenas ;
+ *  - séparateur après le niveau, après CONFIDENTIEL seul et après le
+ *    numéro de projet : tiret court, long ou cadratin (- – —) ou
+ *    deux-points (:), avec ou sans espaces : « P3-Objet », « P3 - Objet »,
+ *    « P3:Objet », « P3 : Objet », « P3 – Objet » ;
+ *  - projet : « GP 12345 », « GP12345 », « R 12345 » ou « 12345 ».
+ * Aucune exception : « Info-lettre » ou « P1-Fall Cottage » sont lus
+ * comme des priorités.
+ *
+ * Un objet où une priorité est détectée n'est jamais réécrit
+ * automatiquement : seule une action dans le panneau (appliquer) écrit
+ * la forme complète, identique pour tous.
  *
  * IMPORTANT : launchevent.js contient une copie de cette logique, parce
  * que l'Outlook classique exécute les événements dans un environnement
@@ -40,15 +49,24 @@
   // Préfixes de réponse et de transfert placés avant la balise.
   var REGEX_PREFIXES = /^(?:\s*(?:RE|TR|FW|FWD|RÉF|REF)\s*:\s*)+/i;
 
+  // Séparateur : tiret court, long ou cadratin, ou deux-points, avec ou
+  // sans espaces autour.
+  var SEP = "\\s*[\\-\\u2013\\u2014:]\\s*";
+
   // Balise au début de l'objet (après les préfixes).
-  // 1 : CONFIDENTIEL   2 : niveau   3 : GP ou R   4 : numéro
+  // 1 : CONFIDENTIEL (avec niveau)   2 : niveau
+  // 3 : CONFIDENTIEL (seul)          4 : GP ou R   5 : numéro
   var REGEX_BALISE = new RegExp(
     "^(?:\\uD83D\\uDD12\\uFE0F?\\s*)?" +
-    "(?:(CONFIDENTIEL)\\s*)?" +
-    "(?:(?:\\uD83D\\uDD34|\\uD83D\\uDFE0|\\uD83D\\uDFE1|\\uD83D\\uDFE2|\\uD83D\\uDD35|\\uD83D\\uDFE3)\\uFE0F?\\s*)?" +
-    "(URGENT|P1|P2|P3|INFO)?" +
-    "\\s+-(?:\\s+|$)" +
-    "(?:(?:(GP|R)\\s*)?(\\d+)\\s+-(?:\\s+|$))?",
+    "(?:" +
+      "(?:(CONFIDENTIEL)[\\s\\-\\u2013\\u2014:]*)?" +
+      "(?:(?:\\uD83D\\uDD34|\\uD83D\\uDFE0|\\uD83D\\uDFE1|\\uD83D\\uDFE2|\\uD83D\\uDD35|\\uD83D\\uDFE3)\\uFE0F?\\s*)?" +
+      "(URGENT|P1|P2|P3|INFO)" +
+    "|" +
+      "(CONFIDENTIEL)" +
+    ")" +
+    SEP +
+    "(?:(?:(GP|R)\\s*)?(\\d+)" + SEP + ")?",
     "i"
   );
 
@@ -62,12 +80,12 @@
     objet = objet || "";
     var prefixes = (REGEX_PREFIXES.exec(objet) || [""])[0];
     var m = REGEX_BALISE.exec(objet.slice(prefixes.length));
-    if (!m || (!m[1] && !m[2])) return null;
+    if (!m) return null;
     return {
-      confidentiel: !!m[1],
+      confidentiel: !!(m[1] || m[3]),
       niveau: m[2] ? m[2].toUpperCase() : null,
-      type: m[3] ? m[3].toUpperCase() : null,
-      numero: m[4] || null,
+      type: m[4] ? m[4].toUpperCase() : null,
+      numero: m[5] || null,
       debut: prefixes.length,
       fin: prefixes.length + m[0].length
     };
@@ -137,16 +155,6 @@
     return appliquer(objet, {});
   }
 
-  /**
-   * Réécrit une balise tapée à la main sous sa forme complète.
-   * Retourne l'objet inchangé s'il n'a pas de balise.
-   */
-  function normaliser(objet) {
-    var b = lire(objet);
-    if (!b) return objet || "";
-    return appliquer(objet, b);
-  }
-
   global.PrioriteTag = {
     NIVEAUX: NIVEAUX,
     TYPES: TYPES,
@@ -156,7 +164,6 @@
     construire: construire,
     texte: texte,
     appliquer: appliquer,
-    retirer: retirer,
-    normaliser: normaliser
+    retirer: retirer
   };
 })(typeof window !== "undefined" ? window : this);

@@ -17,7 +17,20 @@ Complément Web pour Outlook qui ajoute un niveau de priorité, l'état Confiden
 
 R = Résidentiel, GP = Grands Projets, suivis d'un espace et du numéro (chiffres seulement). Le type est facultatif : sans R ni GP, le numéro s'écrit seul, par exemple `🟠 P1 - 12345 - Objet`. Un nombre placé juste après le niveau est lu comme un numéro de projet. La balise est placée au début de l'objet, après RE: ou TR: dans une réponse ou un transfert. La pastille de couleur rend le niveau visible dans la liste des courriels de tous les destinataires, même externes.
 
-**Balise tapée à la main.** Le complément reconnaît une balise écrite directement dans l'objet, en majuscules ou en minuscules, par exemple `confidentiel p1 - gp12345 - Livraison`. Le niveau doit être suivi d'un espace, d'un tiret et d'un espace : « P1-Fall Cottage » n'est pas une balise. Dans ce cas, le complément ne demande rien (ni bannière de choix, ni rappel) et, à l'envoi, il complète la balise en silence pour qu'elle soit identique à celle du panneau : `🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Livraison`.
+**Priorité tapée à la main.** Le complément reconnaît une priorité écrite directement au début de l'objet, y compris après `RE:`, `RE :`, `TR:` ou `TR :` dans une réponse ou un transfert, en majuscules ou en minuscules. Après le niveau, après CONFIDENTIEL et après le numéro de projet, le séparateur peut être un tiret (court, long ou cadratin) ou des deux-points, avec ou sans espaces :
+
+| Tapé à la main | Reconnu comme |
+|---|---|
+| `P3-Objet`, `P3 -Objet`, `P3- Objet`, `P3 - Objet`, `P3 – Objet` | P3 |
+| `P3:Objet`, `P3 : Objet` | P3 |
+| `p1-GP12345-Livraison`, `P1:R 20871:Livraison`, `p2 - 12345: x` | P1 projet GP 12345, P1 projet R 20871, P2 projet 12345 |
+| `confidentiel p1:x`, `CONFIDENTIEL-P3-x`, `confidentiel:Dossier` | Confidentiel + P1, Confidentiel + P3, Confidentiel seul |
+
+Il n'y a aucune exception : `Info-lettre de décembre` ou `P1-Fall Cottage Life Show` sont lus comme des priorités (Info, P1).
+
+Quand une priorité est détectée, le complément ne demande rien (ni bannière de choix, ni rappel) et **ne réécrit jamais l'objet** : le courriel part exactement tel que l'auteur l'a écrit. Seule une action dans le panneau (clic sur un niveau, Confidentiel, projet ou Retirer) écrit la forme complète, `🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Livraison`.
+
+Une réponse ou un transfert **sans** priorité est traité comme un nouveau courriel : bannière « Aucune priorité choisie » et rappel à l'envoi.
 
 Le complément fonctionne dans l'Outlook classique et le nouvel Outlook pour Windows, et dans Outlook sur le Web, en rédaction. Sur Android et iPhone, la balise se tape à la main ; elle part telle quelle (sans pastille ni cadenas), et les règles de réception la reconnaissent quand même.
 
@@ -32,7 +45,7 @@ Dans le panneau :
 - **Retirer** enlève toute la balise ;
 - **Options**, en haut à droite, ouvre les options de l'utilisateur.
 
-Si un courriel part sans balise, Outlook affiche un rappel au moment de l'envoi : on peut choisir une priorité ou envoyer quand même. L'envoi n'est jamais bloqué.
+Si un courriel part sans priorité détectée, Outlook affiche un rappel au moment de l'envoi : on peut choisir une priorité ou envoyer quand même. L'envoi n'est jamais bloqué.
 
 ## Contenu du dépôt
 
@@ -86,7 +99,7 @@ gh api -X POST repos/EricGloutnez/PrioriteOutlook/pages -f "source[branch]=main"
 
 Les couleurs viennent des catégories et des règles de réception. Pour l'essai, deux possibilités.
 
-Dans Outlook : créer les catégories « Priorité · Urgent », « Priorité · P1 », « Priorité · P2 », « Priorité · P3 », « Priorité · Info » et « CONFIDENTIEL » avec leur couleur, puis une règle par niveau, « si l'objet contient `P1 -`, classer dans la catégorie Priorité · P1 » (pour Confidentiel : `CONFIDENTIEL -` ou `CONFIDENTIEL P1`, etc.).
+Dans Outlook : créer les catégories « Priorité · Urgent », « Priorité · P1 », « Priorité · P2 », « Priorité · P3 », « Priorité · Info » et « CONFIDENTIEL » avec leur couleur, puis une règle par niveau, « si l'objet contient `P1-`, `P1 -`, `P1:` ou `P1 :`, classer dans la catégorie Priorité · P1 » (pour Confidentiel : `CONFIDENTIEL-`, `CONFIDENTIEL -`, `CONFIDENTIEL:`, `CONFIDENTIEL P1`, etc.).
 
 Par PowerShell, sur votre propre boîte, si votre compte le permet :
 
@@ -105,7 +118,7 @@ Le lien « Options » du panneau ouvre les options. Ils sont enregistrés dans l
 
 | Option | Défaut | Effet |
 |---|---|---|
-| Bannière et rappel à l'envoi | Activé | Désactivé : ni bannière ni rappel ; le bouton du ruban reste disponible. Une balise existante est quand même complétée à l'envoi. |
+| Bannière et rappel à l'envoi | Activé | Désactivé : ni bannière ni rappel ; le bouton du ruban reste disponible. |
 | Demander un numéro de projet | Désactivé | Activé : la section Projet est toujours visible et le curseur s'y place après le choix du niveau. Désactivé : la section est masquée ; le lien « Ajouter un projet » l'affiche au besoin. |
 | Type de projet par défaut | Aucun | Résidentiel ou Grands Projets est présélectionné, et reste modifiable. |
 
@@ -137,9 +150,9 @@ Ces points n'ont pas pu être testés dans Outlook pendant le développement :
 2. **Événements en chargement manuel** : la bannière et le rappel à l'envoi peuvent ne s'activer qu'une fois le complément déployé par un administrateur.
 3. **Rappel à l'envoi** : bouton « Choisir la priorité » qui ouvre le panneau (exige Mailbox 1.14 ; sinon, rappel avec les boutons standards d'Outlook).
 4. **Lecture des paramètres dans les événements** (roamingSettings) dans l'Outlook classique.
-5. **Règles de réception** : reconnaissance de `P1 -` (espaces et tiret) par SubjectContainsWords, et double catégorie (niveau et CONFIDENTIEL) sur un courriel confidentiel. Vérifier qu'un objet comme « P1-Fall Cottage » ne reçoit aucune catégorie. Limite connue : un objet ordinaire qui contient « INFO - » ou « P1 - » ailleurs qu'au début reçoit aussi la catégorie.
+5. **Règles de réception** : reconnaissance de toutes les variantes (`P1-`, `P1 -`, `P1 –`, `P1:`, `P1 :`) par SubjectContainsWords, et double catégorie (niveau et CONFIDENTIEL) sur un courriel confidentiel. Limite connue : un objet qui contient « INFO: » ou « P1- » ailleurs qu'au début reçoit aussi la catégorie.
 6. **Mise en forme conditionnelle** : traitement du tiret et des émojis dans le filtre `LIKE '%P1 -%'`.
-8. **Normalisation à l'envoi** : complétion d'une balise tapée à la main (pastille, cadenas, espaces) dans l'Outlook classique.
+8. **Tiret long automatique** : Outlook remplace parfois « - » par « – » en cours de frappe ; vérifier que les deux formes sont reconnues dans l'Outlook classique.
 7. **Noms des cmdlets Graph** des catégories (module Microsoft.Graph.Users).
 
 ## Développement local (facultatif)

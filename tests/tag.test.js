@@ -53,13 +53,43 @@ test("lire après RE: TR:", () => assert.deepStrictEqual(lu("RE: TR: " + ROUGE +
 test("lire info", () => assert.deepStrictEqual(lu("INFO - Réunion"), [false, "INFO", null, null]));
 test("lire émoji avec sélecteur de variante", () =>
   assert.deepStrictEqual(lu(CADENAS + "️ CONFIDENTIEL - x"), [true, null, null, null]));
-test("ignorer P1-Fall sans espaces", () => assert.strictEqual(T.lire("P1-Fall Cottage Life Show"), null));
 test("ignorer Information", () => assert.strictEqual(T.lire("Information - réunion"), null));
 test("ignorer objet ordinaire", () => assert.strictEqual(T.lire("Livraison des armoires"), null));
 test("ignorer tiret seul", () => assert.strictEqual(T.lire(" - Livraison"), null));
+test("ignorer P10 et INFOS", () => { assert.strictEqual(T.lire("P10 - x"), null); assert.strictEqual(T.lire("INFOS - x"), null); });
+test("ignorer niveau sans séparateur", () => assert.strictEqual(T.lire("P3 Objet"), null));
+test("ignorer Confidentialité", () => assert.strictEqual(T.lire("Confidentialité - x"), null));
 test("lire numéro sans type", () => assert.deepStrictEqual(lu("p1 - 12345 - Livraison"), [false, "P1", null, "12345"]));
-test("normaliser numéro sans type", () => assert.strictEqual(T.normaliser("p1 - 12345 - Livraison"), ORANGE + " P1 - 12345 - Livraison"));
-test("projet sans tiret final reste dans l'objet", () => assert.deepStrictEqual(lu("P1 - GP 12345 Livraison"), [false, "P1", null, null]));
+test("projet sans séparateur final reste dans l'objet", () => assert.deepStrictEqual(lu("P1 - GP 12345 Livraison"), [false, "P1", null, null]));
+
+// ---------- Variantes de séparateurs (2.1) ----------
+const variantes = [
+  ["P3-Objet", [false, "P3", null, null]],
+  ["P3 -Objet", [false, "P3", null, null]],
+  ["P3- Objet", [false, "P3", null, null]],
+  ["P3 - Objet", [false, "P3", null, null]],
+  ["P3:Objet", [false, "P3", null, null]],
+  ["p3 : Objet", [false, "P3", null, null]],
+  ["P3 \u2013 Objet", [false, "P3", null, null]],
+  ["URGENT\u2014R 5\u2014x", [false, "URGENT", "R", "5"]],
+  ["P1-GP12345-Livraison", [false, "P1", "GP", "12345"]],
+  ["P1:R 20871:Livraison", [false, "P1", "R", "20871"]],
+  ["p2 - 12345: x", [false, "P2", null, "12345"]],
+  ["CONFIDENTIEL-P3-x", [true, "P3", null, null]],
+  ["confidentiel p1:x", [true, "P1", null, null]],
+  ["confidentiel:Dossier", [true, null, null, null]],
+  ["CONFIDENTIEL - Dossier", [true, null, null, null]],
+  ["Info-lettre de décembre", [false, "INFO", null, null]],
+  ["Info : réunion de lundi", [false, "INFO", null, null]],
+  ["P1-Fall Cottage Life Show", [false, "P1", null, null]]
+];
+for (const [objet, attendu] of variantes) {
+  test("variante « " + objet + " »", () => assert.deepStrictEqual(lu(objet), attendu));
+}
+test("reste de l'objet après une variante", () => {
+  const o = "RE : TR : p1- gp12345-Livraison";
+  assert.strictEqual(o.slice(T.lire(o).fin), "Livraison");
+});
 
 // ---------- Application ----------
 test("appliquer au début", () =>
@@ -76,16 +106,12 @@ test("décocher confidentiel", () =>
 test("retirer tout", () => assert.strictEqual(T.retirer("TR: " + CADENAS + " CONFIDENTIEL " + ORANGE + " P1 - GP 1 - Livraison"), "TR: Livraison"));
 test("retirer sans balise", () => assert.strictEqual(T.retirer("Bonjour"), "Bonjour"));
 
-// ---------- Normalisation (balise tapée à la main) ----------
-test("normaliser niveau seul", () => assert.strictEqual(T.normaliser("p1 - Livraison"), ORANGE + " P1 - Livraison"));
-test("normaliser confidentiel + projet sans espace", () =>
-  assert.strictEqual(T.normaliser("confidentiel p1 - gp12345 - Livraison"), CADENAS + " CONFIDENTIEL " + ORANGE + " P1 - GP 12345 - Livraison"));
-test("normaliser après RE:", () => assert.strictEqual(T.normaliser("RE: info - Réunion"), "RE: " + BLEU + " INFO - Réunion"));
-test("normaliser forme complète inchangée", () => {
-  const o = CADENAS + " CONFIDENTIEL " + ROUGE + " URGENT - R 20871 - Fuite";
-  assert.strictEqual(T.normaliser(o), o);
-});
-test("normaliser sans balise inchangé", () => assert.strictEqual(T.normaliser("P1-Fall Cottage"), "P1-Fall Cottage"));
+// ---------- Le panneau réécrit une variante sous la forme complète ----------
+test("cliquer un niveau sur une variante tapée à la main", () =>
+  assert.strictEqual(T.appliquer("RE : p1:GP12345-Livraison", { niveau: "P2", type: "GP", numero: "12345" }),
+    "RE : " + JAUNE + " P2 - GP 12345 - Livraison"));
+test("retirer une variante tapée à la main", () => assert.strictEqual(T.retirer("TR: confidentiel-p3:x"), "TR: x"));
+test("l'ancienne fonction normaliser n'existe plus", () => assert.strictEqual(T.normaliser, undefined));
 
 // ---------- Réponses et transferts ----------
 test("réponse : balise lue après « RE : » (espace avant les deux-points)", () =>
@@ -93,6 +119,8 @@ test("réponse : balise lue après « RE : » (espace avant les deux-points)", (
 test("transfert d'une réponse : « TR : RE : »", () =>
   assert.deepStrictEqual(lu("TR : RE : " + CADENAS + " CONFIDENTIEL " + ROUGE + " URGENT - Fuite"), [true, "URGENT", null, null]));
 test("réponse en anglais : « Fw: Re: »", () => assert.deepStrictEqual(lu("Fw: Re: p2 - x"), [false, "P2", null, null]));
+test("réponse avec variante : « RE: P3- objet »", () => assert.deepStrictEqual(lu("RE: P3- objet"), [false, "P3", null, null]));
+test("transfert avec deux-points : « TR : info: x »", () => assert.deepStrictEqual(lu("TR : info: x"), [false, "INFO", null, null]));
 test("réponse sans balise : aucune priorité", () => assert.strictEqual(T.lire("RE: Livraison des armoires"), null));
 test("changer le niveau dans une réponse garde « RE: »", () =>
   assert.strictEqual(T.appliquer("RE: " + ORANGE + " P1 - GP 12345 - Livraison", { niveau: "URGENT", type: "GP", numero: "12345" }),
@@ -105,13 +133,13 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "../src/launchevent.js"), "
 const cas = [
   "p1 - Livraison", "confidentiel p1 - gp12345 - Livraison", "RE: info - Réunion", "P1-Fall Cottage",
   "Information - x", CADENAS + " CONFIDENTIEL - Dossier", "TR: urgent - r 20871 - Fuite", "Bonjour", "",
-  "CONFIDENTIEL " + JAUNE + " p2 - GP 5 - x", "RE : TR : p1 - gp 5 - x", "Fw: Re: Livraison", "p3 - 777 - x"
+  "CONFIDENTIEL " + JAUNE + " p2 - GP 5 - x", "RE : TR : p1 - gp 5 - x", "Fw: Re: Livraison", "p3 - 777 - x",
+  "P3-Objet", "p3:Objet", "P3 \u2013 Objet", "confidentiel:Dossier", "CONFIDENTIEL-P3-x", "RE: P3- objet",
+  "P10 - x", "Confidentialité - x", "P3 Objet"
 ];
-test("launchevent.js normalise comme tag.js", () => {
-  for (const c of cas) assert.strictEqual(ctx.prioriteNormaliser(c), T.normaliser(c), "cas : " + c);
+test("launchevent.js détecte exactement comme tag.js", () => {
+  for (const c of cas) assert.deepStrictEqual(JSON.stringify(ctx.prioriteLire(c)), JSON.stringify(T.lire(c)), "cas : " + c);
 });
-test("launchevent.js détecte comme tag.js", () => {
-  for (const c of cas) assert.strictEqual(!!ctx.prioriteLire(c), !!T.lire(c), "cas : " + c);
-});
+test("launchevent.js ne réécrit plus l'objet", () => assert.strictEqual(typeof ctx.prioriteNormaliser, "undefined"));
 
 console.log(`\n${ok} tests réussis`);

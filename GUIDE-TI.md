@@ -4,7 +4,7 @@ Ce guide s'adresse à un administrateur Microsoft 365 qui ne connaît pas le pro
 
 ## 1. Résumé
 
-« Priorité Bonneville » est un complément Web pour Outlook. Pendant la rédaction, l'expéditeur choisit un niveau (Urgent, P1, P2, P3, Info), coche au besoin l'état Confidentiel et ajoute au besoin un numéro de projet (R = Résidentiel, GP = Grands Projets). Le complément écrit une balise au début de l'objet, par exemple `🟠 P1 - GP 12345 - Objet` ou `🔒 CONFIDENTIEL 🔴 URGENT - R 20871 - Objet`. Une balise tapée à la main est reconnue et complétée à l'envoi. Chez les destinataires de Bonneville, des règles de réception côté serveur appliquent des catégories réservées : « Priorité · Urgent », « Priorité · P1 », « Priorité · P2 », « Priorité · P3 », « Priorité · Info » et « CONFIDENTIEL » (un courriel confidentiel en reçoit deux). Les catégories personnelles des employés ne sont jamais modifiées.
+« Priorité Bonneville » est un complément Web pour Outlook. Pendant la rédaction, l'expéditeur choisit un niveau (Urgent, P1, P2, P3, Info), coche au besoin l'état Confidentiel et ajoute au besoin un numéro de projet (R = Résidentiel, GP = Grands Projets). Le complément écrit une balise au début de l'objet, par exemple `🟠 P1 - GP 12345 - Objet` ou `🔒 CONFIDENTIEL 🔴 URGENT - R 20871 - Objet`. Une priorité tapée à la main est reconnue sous toutes ses variantes (`P1-`, `P1 -`, `P1:`, `P1 –`, aussi après `RE :` ou `TR :`) et l'objet n'est alors jamais réécrit. Chez les destinataires de Bonneville, des règles de réception côté serveur appliquent des catégories réservées : « Priorité · Urgent », « Priorité · P1 », « Priorité · P2 », « Priorité · P3 », « Priorité · Info » et « CONFIDENTIEL » (un courriel confidentiel en reçoit deux). Les catégories personnelles des employés ne sont jamais modifiées.
 
 Ce qu'il fait : il lit et modifie l'objet du courriel en cours de rédaction, affiche une bannière à la création et un rappel à l'envoi si aucune priorité n'est choisie (sans jamais bloquer l'envoi), et enregistre trois préférences par utilisateur dans sa boîte aux lettres.
 
@@ -84,10 +84,11 @@ Avertissement Exchange : créer ou modifier des règles de réception par PowerS
 - [ ] Le bouton « Priorité » apparaît dans le ruban d'un nouveau courriel (Outlook classique et nouvel Outlook).
 - [ ] La bannière apparaît à la création d'un courriel, d'une réponse et d'un transfert.
 - [ ] Le panneau applique `🟠 P1 - Objet`, `🟠 P1 - GP 12345 - Objet` et `🔒 CONFIDENTIEL 🟠 P1 - R 20871 - Objet` au début de l'objet (après RE: ou TR:), et remplace une balise existante sans la dupliquer.
-- [ ] Une balise tapée à la main (`confidentiel p1 - gp12345 - test`) ne déclenche ni bannière de choix ni rappel, et part complétée (`🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - test`).
+- [ ] Une priorité tapée à la main (`P3- test`, `p1: test`, `RE : confidentiel-p2:GP12345-test`) ne déclenche ni bannière de choix ni rappel, et l'objet part exactement tel qu'il a été tapé.
+- [ ] Une réponse (`RE :`) ou un transfert (`TR :`) sans priorité affiche la bannière « Aucune priorité choisie » et le rappel à l'envoi.
 - [ ] Le rappel apparaît à l'envoi d'un courriel sans balise, et « envoyer quand même » fonctionne.
 - [ ] Chez un destinataire interne, chaque niveau reçoit la bonne catégorie et la bonne couleur, y compris avec un numéro de projet.
-- [ ] Un courriel sans balise, ou commençant par « P1-Fall » (sans espaces), ne reçoit aucune catégorie.
+- [ ] Un courriel sans priorité ne reçoit aucune catégorie ; `P3-x`, `P3:x` et `P3 – x` reçoivent tous « Priorité · P3 ».
 - [ ] Un courriel confidentiel P1 reçoit les deux catégories « Priorité · P1 » et « CONFIDENTIEL ».
 - [ ] Une balise tapée à la main sur un téléphone est reconnue chez le destinataire.
 - [ ] Un employé peut retirer le complément et le réinstaller.

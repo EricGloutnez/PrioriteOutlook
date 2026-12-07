@@ -99,17 +99,20 @@ if ($Activer) {
         $nom = "$PrefixeRegle$niveau"
         if ($PSCmdlet.ShouldProcess($nom, 'Ajouter la règle de mise en forme')) {
             $r = $regles.Add($nom)
-            # Filtre DASL sur l'objet, format « 🔒 CONFIDENTIEL 🟠 P1 - GP 12345 - Objet ».
-            # À VALIDER À L'ESSAI : traitement du tiret et des émojis dans LIKE.
+            # Filtre DASL sur l'objet. Mêmes séparateurs que le complément :
+            # tiret court, long ou cadratin, ou deux-points, avec ou sans
+            # espace avant. À VALIDER À L'ESSAI : tirets et émojis dans LIKE.
             $sujet = '"urn:schemas:httpmail:subject"'
-            $r.Filter = if ($niveau -eq 'CONFIDENTIEL') {
+            $seps  = @('-', [string][char]0x2013, [string][char]0x2014, ':')
+            $variantes = { param($mot) foreach ($s in $seps) { "$mot$s"; "$mot $s" } }
+            $motifs = if ($niveau -eq 'CONFIDENTIEL') {
                 $cadenas = [char]::ConvertFromUtf32(0x1F512)
-                (@('CONFIDENTIEL -', "$cadenas CONFIDENTIEL") +
-                 (@('URGENT', 'P1', 'P2', 'P3', 'INFO') | ForEach-Object { "CONFIDENTIEL $_" }) |
-                    ForEach-Object { "$sujet LIKE '%$_%'" }) -join ' OR '
+                @(& $variantes 'CONFIDENTIEL') + @("$cadenas CONFIDENTIEL") +
+                    (@('URGENT', 'P1', 'P2', 'P3', 'INFO') | ForEach-Object { "CONFIDENTIEL $_" })
             } else {
-                "$sujet LIKE '%$niveau -%'"
+                @(& $variantes $niveau)
             }
+            $r.Filter = ($motifs | ForEach-Object { "$sujet LIKE '%$_%'" }) -join ' OR '
             $r.Font.Bold  = $true
             $r.Font.Color = $Formats[$niveau]
             $r.Enabled    = $true
